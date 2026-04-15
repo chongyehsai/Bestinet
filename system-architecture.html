@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>e-Pekerja — System Architecture Document</title>
+<style>
+  @page { size: A4 portrait; margin: 18mm 16mm; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Georgia', 'Times New Roman', serif; color: #222; background: #fff; font-size: 11px; line-height: 1.6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { max-width: 720px; margin: 0 auto; padding: 32px 24px; }
+
+  /* Document header */
+  .doc-header { text-align: center; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 2px solid #1C2B5E; }
+  .doc-header .org { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 10px; text-transform: uppercase; letter-spacing: 3px; color: #6B7280; margin-bottom: 6px; }
+  .doc-header h1 { font-size: 22px; font-weight: 700; color: #1C2B5E; margin-bottom: 4px; letter-spacing: -0.3px; }
+  .doc-header .subtitle { font-size: 12px; color: #4B5563; font-style: italic; }
+  .doc-header .meta { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 9px; color: #9CA3AF; margin-top: 10px; }
+  .doc-header .meta span { margin: 0 8px; }
+
+  /* Sections */
+  .section { margin-bottom: 22px; }
+  .section-num { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 13px; font-weight: 700; color: #1C2B5E; margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid #D1D5DB; }
+  .section p { margin-bottom: 8px; text-align: justify; }
+
+  /* Architecture diagram — clean box-and-line style */
+  .arch-diagram { margin: 16px 0; font-family: 'Helvetica Neue', Arial, sans-serif; }
+  .arch-layer { border: 1.5px solid #374151; margin-bottom: 0; page-break-inside: avoid; }
+  .arch-layer-head { background: #F3F4F6; padding: 5px 12px; border-bottom: 1px solid #D1D5DB; display: flex; align-items: center; justify-content: space-between; }
+  .arch-layer-head .num { font-size: 8px; font-weight: 700; color: #1C2B5E; background: #E5E7EB; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-right: 8px; flex-shrink: 0; }
+  .arch-layer-head .name { font-size: 10px; font-weight: 700; color: #1F2937; text-transform: uppercase; letter-spacing: 0.8px; }
+  .arch-layer-head .desc { font-size: 8px; color: #6B7280; font-weight: 400; margin-left: auto; }
+  .arch-layer-body { padding: 8px 12px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; background: #fff; }
+  .arch-node { border: 1px solid #9CA3AF; padding: 5px 10px; text-align: center; min-width: 95px; flex: 1; }
+  .arch-node .n-label { font-size: 9px; font-weight: 700; color: #1F2937; }
+  .arch-node .n-sub { font-size: 7px; color: #6B7280; margin-top: 1px; }
+
+  /* Connector arrows */
+  .arch-arrow { text-align: center; padding: 2px 0; color: #9CA3AF; font-size: 10px; line-height: 1; }
+
+  /* Highlight layers */
+  .arch-layer.l-masking { border-color: #059669; }
+  .arch-layer.l-masking .arch-layer-head { background: #ECFDF5; }
+  .arch-layer.l-masking .arch-layer-head .num { background: #A7F3D0; color: #065F46; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 9px; }
+  table th { background: #F3F4F6; font-weight: 700; text-align: left; padding: 5px 10px; border: 1px solid #D1D5DB; color: #1F2937; text-transform: uppercase; font-size: 8px; letter-spacing: 0.5px; }
+  table td { padding: 5px 10px; border: 1px solid #D1D5DB; vertical-align: top; }
+  table tr:nth-child(even) td { background: #FAFAFA; }
+  .mono { font-family: 'Courier New', monospace; }
+  .strike { text-decoration: line-through; color: #999; }
+  .masked-val { font-weight: 700; }
+
+  /* Numbered list */
+  .desc-list { list-style: none; counter-reset: item; margin: 8px 0; }
+  .desc-list li { counter-increment: item; margin-bottom: 6px; padding-left: 20px; position: relative; }
+  .desc-list li::before { content: counter(item) "."; position: absolute; left: 0; font-weight: 700; color: #1C2B5E; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 10px; }
+  .desc-list li strong { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 10px; color: #1F2937; }
+  .desc-list li span { display: block; font-size: 10px; color: #4B5563; margin-top: 1px; }
+
+  /* Skills table */
+  .skill-id { font-family: 'Courier New', monospace; font-size: 8px; color: #6B7280; }
+
+  /* Footer */
+  .doc-footer { margin-top: 24px; padding-top: 10px; border-top: 1px solid #D1D5DB; display: flex; justify-content: space-between; font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 8px; color: #9CA3AF; }
+
+  /* Print button */
+  .print-bar { position: fixed; top: 0; left: 0; right: 0; background: #1C2B5E; color: #fff; padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; z-index: 100; font-family: 'Helvetica Neue', Arial, sans-serif; }
+  .print-bar p { font-size: 12px; }
+  .print-bar span { opacity: 0.5; font-size: 11px; }
+  .print-btn { background: #D4AF37; color: #1C2B5E; border: none; padding: 8px 24px; font-size: 12px; font-weight: 700; border-radius: 4px; cursor: pointer; font-family: inherit; }
+  .print-btn:hover { background: #c49f2f; }
+  @media print { .print-bar { display: none; } body { padding-top: 0; } }
+  @media screen { body { padding-top: 50px; background: #f0f0f0; } .page { background: #fff; box-shadow: 0 1px 10px rgba(0,0,0,0.1); margin-top: 16px; margin-bottom: 16px; } }
+
+  /* Page break hint */
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="print-bar">
+  <p>e-Pekerja System Architecture <span>&mdash; Save as PDF via Ctrl+P / Cmd+P</span></p>
+  <button class="print-btn" onclick="window.print()">Save as PDF</button>
+</div>
+
+<div class="page">
+
+  <!-- Document Header -->
+  <div class="doc-header">
+    <div class="org">Bestinet Sdn. Bhd. &middot; EverAI Holdings Sdn Bhd</div>
+    <h1>e-Pekerja System Architecture</h1>
+    <div class="subtitle">AI Chatbot with Skill-Based Data Query and PII Masking</div>
+    <div class="meta">
+      <span>Document Type: Technical Architecture</span>
+      <span>|</span>
+      <span>Classification: Internal &mdash; Proof of Concept</span>
+      <span>|</span>
+      <span>Version 1.0</span>
+    </div>
+  </div>
+
+  <!-- 1. Overview -->
+  <div class="section">
+    <div class="section-num">1. Overview</div>
+    <p>
+      The e-Pekerja AI Chatbot provides an intelligent assistant for the Foreign Worker Management System
+      (Sistem Pengurusan Pekerja Asing). It combines a customizable knowledge base for answering frequently
+      asked questions with a skill-based architecture that enables the chatbot to query live databases and
+      return results with personally identifiable information (PII) automatically masked in compliance with
+      the Personal Data Protection Act (PDPA).
+    </p>
+    <p>
+      The system is designed with a layered architecture where each layer has a single, well-defined
+      responsibility. All data queries are mediated through an API gateway and a dedicated data masking
+      layer to ensure that no raw PII is ever exposed to end users through the chatbot interface.
+    </p>
+  </div>
+
+  <!-- 2. Architecture Diagram -->
+  <div class="section">
+    <div class="section-num">2. Architecture Diagram</div>
+    <p style="margin-bottom:12px; font-style:italic; font-size:10px; color:#6B7280;">
+      Fig. 1 &mdash; Layered system architecture showing the request flow from user interface through AI processing, skill execution, API gateway, data masking, and database access.
+    </p>
+
+    <div class="arch-diagram">
+      <!-- Layer 1 -->
+      <div class="arch-layer">
+        <div class="arch-layer-head">
+          <div style="display:flex;align-items:center"><span class="num">1</span><span class="name">User Interface</span></div>
+          <span class="desc">End-user access points</span>
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-node"><div class="n-label">Web Browser</div><div class="n-sub">e-Pekerja Portal</div></div>
+          <div class="arch-node"><div class="n-label">Mobile App</div><div class="n-sub">iOS / Android</div></div>
+          <div class="arch-node"><div class="n-label">Officer Dashboard</div><div class="n-sub">Admin Panel</div></div>
+        </div>
+      </div>
+      <div class="arch-arrow">&#9661;</div>
+
+      <!-- Layer 2 -->
+      <div class="arch-layer">
+        <div class="arch-layer-head">
+          <div style="display:flex;align-items:center"><span class="num">2</span><span class="name">AI Chatbot Engine</span></div>
+          <span class="desc">Core processing &amp; routing</span>
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-node"><div class="n-label">NLP Processing</div><div class="n-sub">Language Detection &amp; Intent Classification</div></div>
+          <div class="arch-node"><div class="n-label">Knowledge Base</div><div class="n-sub">19 Categories &middot; Bilingual (EN/MS)</div></div>
+          <div class="arch-node"><div class="n-label">Skill Router</div><div class="n-sub">Intent-to-Skill Mapping</div></div>
+        </div>
+      </div>
+      <div class="arch-arrow">&#9661;</div>
+
+      <!-- Layer 3 -->
+      <div class="arch-layer">
+        <div class="arch-layer-head">
+          <div style="display:flex;align-items:center"><span class="num">3</span><span class="name">AI Skills</span></div>
+          <span class="desc">Modular task execution units</span>
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-node"><div class="n-label">KB Query</div><div class="n-sub">FAQ Matching</div></div>
+          <div class="arch-node"><div class="n-label">Worker Lookup</div><div class="n-sub">Worker DB Query</div></div>
+          <div class="arch-node"><div class="n-label">Employer Lookup</div><div class="n-sub">Employer DB Query</div></div>
+          <div class="arch-node"><div class="n-label">Compliance Check</div><div class="n-sub">Risk Assessment</div></div>
+          <div class="arch-node"><div class="n-label">Document Status</div><div class="n-sub">Verification Check</div></div>
+        </div>
+      </div>
+      <div class="arch-arrow">&#9661;</div>
+
+      <!-- Layer 4 -->
+      <div class="arch-layer">
+        <div class="arch-layer-head">
+          <div style="display:flex;align-items:center"><span class="num">4</span><span class="name">API Gateway</span></div>
+          <span class="desc">Security &amp; access control</span>
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-node"><div class="n-label">Authentication</div><div class="n-sub">OAuth 2.0 / JWT</div></div>
+          <div class="arch-node"><div class="n-label">Rate Limiting</div><div class="n-sub">100 req/min per user</div></div>
+          <div class="arch-node"><div class="n-label">Audit Logging</div><div class="n-sub">Full Request/Response Log</div></div>
+        </div>
+      </div>
+      <div class="arch-arrow">&#9661;</div>
+
+      <!-- Layer 5: Data Masking -->
+      <div class="arch-layer l-masking">
+        <div class="arch-layer-head">
+          <div style="display:flex;align-items:center"><span class="num">5</span><span class="name">Data Masking Layer</span></div>
+          <span class="desc">PDPA-compliant PII protection</span>
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-node"><div class="n-label">PII Detection</div><div class="n-sub">Auto-detect Sensitive Fields</div></div>
+          <div class="arch-node"><div class="n-label">Field-Level Masking</div><div class="n-sub">Name, IC, Passport, Phone</div></div>
+          <div class="arch-node"><div class="n-label">PDPA Compliance</div><div class="n-sub">Data Protection Act</div></div>
+          <div class="arch-node"><div class="n-label">Audit Trail</div><div class="n-sub">Access Logging &amp; Tracking</div></div>
+        </div>
+      </div>
+      <div class="arch-arrow">&#9661;</div>
+
+      <!-- Layer 6: Database -->
+      <div class="arch-layer">
+        <div class="arch-layer-head">
+          <div style="display:flex;align-items:center"><span class="num">6</span><span class="name">Database Layer</span></div>
+          <span class="desc">Persistent data stores</span>
+        </div>
+        <div class="arch-layer-body">
+          <div class="arch-node"><div class="n-label">Worker DB</div><div class="n-sub">124,850 Records</div></div>
+          <div class="arch-node"><div class="n-label">Employer DB</div><div class="n-sub">8,420 Records</div></div>
+          <div class="arch-node"><div class="n-label">Document Store</div><div class="n-sub">2.1M Documents</div></div>
+          <div class="arch-node"><div class="n-label">Compliance DB</div><div class="n-sub">Audit &amp; Risk Data</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Layer Descriptions -->
+  <div class="section">
+    <div class="section-num">3. Layer Descriptions</div>
+    <ol class="desc-list">
+      <li>
+        <strong>User Interface</strong>
+        <span>End users access e-Pekerja through web browsers, mobile applications, or the officer admin dashboard. All chatbot interactions originate from this layer and are routed to the AI Chatbot Engine.</span>
+      </li>
+      <li>
+        <strong>AI Chatbot Engine</strong>
+        <span>The core processing layer. It detects the user's language (English or Bahasa Melayu), classifies the intent of their message, and routes the query to either the knowledge base (for general FAQ) or a specific skill (for data lookups requiring database access).</span>
+      </li>
+      <li>
+        <strong>AI Skills</strong>
+        <span>Modular, self-contained units that perform specific tasks. Each skill has defined inputs, outputs, and access permissions. Skills are invoked by the Skill Router when the user's intent matches a data query pattern (e.g., referencing a Worker ID or Employer ID).</span>
+      </li>
+      <li>
+        <strong>API Gateway</strong>
+        <span>All database-bound queries pass through the API gateway, which enforces OAuth 2.0/JWT authentication, per-user rate limiting (100 requests/minute), and comprehensive audit logging of every request and response.</span>
+      </li>
+      <li>
+        <strong>Data Masking Layer</strong>
+        <span>Before any query result reaches the user, this layer automatically detects and masks all personally identifiable information (PII). Field-level masking is applied to names, IC numbers, passport numbers, phone numbers, and email addresses in compliance with PDPA requirements. Every masking operation is recorded in the audit trail.</span>
+      </li>
+      <li>
+        <strong>Database Layer</strong>
+        <span>Separate, independently secured databases for worker records, employer profiles, document stores, and compliance/audit data. Each database is protected by role-based access control (RBAC) and is only accessible through the API Gateway.</span>
+      </li>
+    </ol>
+  </div>
+
+  <!-- 4. AI Skills Specification -->
+  <div class="section">
+    <div class="section-num">4. AI Skills Specification</div>
+    <p>The chatbot supports the following skills. Each skill is triggered by pattern recognition on the user's input message.</p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22%">Skill</th>
+          <th style="width:38%">Description</th>
+          <th style="width:22%">Trigger Example</th>
+          <th style="width:18%">Data Source</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Knowledge Base Query</strong><br><span class="skill-id">kb_query</span></td>
+          <td>Matches user questions against 19 categories of pre-configured FAQ entries with bilingual (EN/MS) support.</td>
+          <td class="mono">"How to apply for a work permit?"</td>
+          <td>Knowledge Base (local)</td>
+        </tr>
+        <tr>
+          <td><strong>Worker Lookup</strong><br><span class="skill-id">worker_lookup</span></td>
+          <td>Queries the worker database by ID and returns permit status, employer details, and FOMEMA status. All PII fields are masked.</td>
+          <td class="mono">"Check worker FW-28471"</td>
+          <td>Worker DB</td>
+        </tr>
+        <tr>
+          <td><strong>Employer Lookup</strong><br><span class="skill-id">employer_lookup</span></td>
+          <td>Retrieves employer profile including workforce count, compliance score, risk level, and masked contact details.</td>
+          <td class="mono">"Lookup employer EMP-0394"</td>
+          <td>Employer DB</td>
+        </tr>
+        <tr>
+          <td><strong>Compliance Check</strong><br><span class="skill-id">compliance_check</span></td>
+          <td>Runs a real-time compliance assessment for an employer covering FOMEMA, levy status, and accommodation standards.</td>
+          <td class="mono">"Compliance check EMP-2301"</td>
+          <td>Compliance DB</td>
+        </tr>
+        <tr>
+          <td><strong>Document Status</strong><br><span class="skill-id">document_status</span></td>
+          <td>Checks verification status of all documents on file for a worker including passport, permit, FOMEMA, and insurance.</td>
+          <td class="mono">"Document status FW-31092"</td>
+          <td>Document Store</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 5. Data Masking Specification -->
+  <div class="section">
+    <div class="section-num">5. Data Masking Specification</div>
+    <p>
+      All personally identifiable information returned by skill queries is automatically masked at the field level
+      before being included in any chatbot response. The masking is irreversible at the chatbot layer &mdash;
+      authorized officers may access unmasked records through the secured admin portal, which requires additional
+      authentication and generates a separate audit log entry.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:16%">Field Type</th>
+          <th style="width:18%">Masking Rule</th>
+          <th style="width:22%">Original Value</th>
+          <th style="width:22%">Masked Output</th>
+          <th style="width:22%">Visible Characters</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Name</strong></td>
+          <td>First 2 chars per word</td>
+          <td class="mono strike">AHMAD BIN RAZAK</td>
+          <td class="mono masked-val">AH*** BI* RA***</td>
+          <td>First 2 letters of each word</td>
+        </tr>
+        <tr>
+          <td><strong>Passport No.</strong></td>
+          <td>First + last 4 chars</td>
+          <td class="mono strike">A12345678</td>
+          <td class="mono masked-val">A****5678</td>
+          <td>Prefix letter + last 4 digits</td>
+        </tr>
+        <tr>
+          <td><strong>IC Number</strong></td>
+          <td>Last 4 digits only</td>
+          <td class="mono strike">880515-14-1234</td>
+          <td class="mono masked-val">******-**-1234</td>
+          <td>Last 4 digits only</td>
+        </tr>
+        <tr>
+          <td><strong>Phone</strong></td>
+          <td>Country code + last 4</td>
+          <td class="mono strike">+60123456789</td>
+          <td class="mono masked-val">+60*****6789</td>
+          <td>Country code + last 4 digits</td>
+        </tr>
+        <tr>
+          <td><strong>Email</strong></td>
+          <td>First 2 chars + domain</td>
+          <td class="mono strike">ahmad@example.com</td>
+          <td class="mono masked-val">ah***@example.com</td>
+          <td>First 2 chars + full domain</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 6. Security & Compliance -->
+  <div class="section">
+    <div class="section-num">6. Security and Compliance</div>
+    <p>The architecture incorporates the following security measures:</p>
+    <table>
+      <thead><tr><th style="width:28%">Measure</th><th>Implementation</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Authentication</strong></td><td>OAuth 2.0 with JWT tokens for all API access. Session-based authentication for portal users.</td></tr>
+        <tr><td><strong>Rate Limiting</strong></td><td>100 requests per minute per authenticated user. Prevents abuse and ensures fair resource allocation.</td></tr>
+        <tr><td><strong>Audit Logging</strong></td><td>Every skill invocation generates a unique audit ID (e.g., AUD-I1X49R8Y). Full request/response pairs are logged with timestamps and user context.</td></tr>
+        <tr><td><strong>PII Masking</strong></td><td>Field-level masking applied at Layer 5 before data is returned to the chatbot. Masking is irreversible at the chatbot layer.</td></tr>
+        <tr><td><strong>PDPA Compliance</strong></td><td>All data handling follows the Personal Data Protection Act 2010 (Malaysia). Data minimization principle applied &mdash; the chatbot only returns information necessary for the query.</td></tr>
+        <tr><td><strong>Database Security</strong></td><td>Role-based access control (RBAC) on all databases. Chatbot service account has read-only access. No direct database connections from client layer.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Footer -->
+  <div class="doc-footer">
+    <span>&copy; 2026 Bestinet Sdn. Bhd. &middot; All rights reserved</span>
+    <span>e-Pekerja v1.0 Proof of Concept &middot; Powered by EverAI Holdings Sdn Bhd</span>
+  </div>
+
+</div>
+</body>
+</html>
